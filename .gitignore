@@ -1,0 +1,15 @@
+node_modules/
+.venv/
+dist/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+!.env.example
+credentials/
+staging/snapshots/
+staging/reports/
+.wrangler/
+.dev.vars*

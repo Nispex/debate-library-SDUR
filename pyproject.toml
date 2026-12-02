@@ -1,0 +1,13 @@
+[project]
+name = "debate-library-sheets-check"
+version = "0.1.0"
+description = "Read-only Google Sheets connectivity check for Debate Library"
+requires-python = ">=3.10"
+dependencies = [
+  "google-api-python-client>=2.0,<3.0",
+  "google-auth>=2.0,<3.0",
+  "requests>=2.0,<3.0",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "source_id": "entrenamientos-intensivos-2024-i",
+  "spreadsheet_id": "104emZY1KSgGXMYv9sqwT52mPkrGKhwfWGN2v7v9BnKE",
+  "worksheet_gid": 603860433,
+  "worksheet_name": "Debates",
+  "render_option": "FORMATTED_VALUE",
+  "width": 34,
+  "headers": [
+    "title", "fecha", "diapositiva", "mocion", "idioma", "Alta De Gobierno", "Alta De Oposición", "Baja De Gobierno", "Baja De Oposición", "PM", "PM_spks", "VPM", "VPM_spks", "LO", "LO_spks", "VLO", "VLO_spks", "MG", "MG_spks", "GW", "GW_spks", "MO", "MO_spks", "OW", "OW_spks", "primero", "segundo", "tercero", "cuarto", "chair", "panelistas", "url", "estado_extraccion", "error_extraccion"
+  ],
+  "header_provenance": {
+    "provided_manually": true,
+    "google_sheets_validation": "verified_read_only_2026-12-01",
+    "provided_header_count": 34,
+    "observed_header_count": 34
+  }
+}
