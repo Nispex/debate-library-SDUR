@@ -1,6 +1,6 @@
 export type Language = 'Spanish' | 'English';
 export type Bench = 'AG' | 'AO' | 'BG' | 'BO';
-export type Position = 'PM' | 'VPM' | 'LO' | 'VLO' | 'MG' | 'GW' | 'MO' | 'OW';
+export type Position = 'PM' | 'VPM' | 'LO' | 'VLO' | 'MG' | 'GW' | 'MO' | 'OW' | 'AFF1' | 'AFF2' | 'AFF3' | 'OPP1' | 'OPP2' | 'OPP3';
 export type AdjudicationRole = 'CHAIR' | 'PANEL' | 'TRAINEE';
 
 export interface Speaker {
@@ -25,7 +25,22 @@ export interface Participation {
   debate_id: string;
   speaker_id: string;
   position: Position | null;
+  positionName: string | null;
+  sideCode: string | null;
+  sideName: string | null;
   speaker_points: number | null;
+}
+
+export interface DebateTeam {
+  code: string;
+  name: string;
+  positions: Array<{ code: string; name: string }>;
+}
+
+export interface DebateOutcome {
+  sideCode: string;
+  sideName: string;
+  placement: number | null;
 }
 
 export interface Debate {
@@ -35,6 +50,9 @@ export interface Debate {
   slide: string | null;
   language: Language | null;
   format: string | null;
+  formatCode: string | null;
+  teams: DebateTeam[];
+  outcomes: DebateOutcome[];
   first: Bench | null;
   second: Bench | null;
   third: Bench | null;
@@ -46,5 +64,5 @@ export interface Debate {
   participants: Participation[];
 }
 
-export const POSITIONS: Position[] = ['PM', 'VPM', 'LO', 'VLO', 'MG', 'GW', 'MO', 'OW'];
+export const POSITIONS: Position[] = ['PM', 'VPM', 'LO', 'VLO', 'MG', 'GW', 'MO', 'OW', 'AFF1', 'AFF2', 'AFF3', 'OPP1', 'OPP2', 'OPP3'];
 export const RANKS = ['First', 'Second', 'Third', 'Fourth'] as const;

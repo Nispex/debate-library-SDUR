@@ -1,4 +1,4 @@
-import type { Adjudication, AdjudicationRole, Bench, Debate, Language, Participation, Position, Speaker } from '../types/domain';
+import type { Adjudication, AdjudicationRole, Bench, Debate, DebateOutcome, DebateTeam, Language, Participation, Position, Speaker } from '../types/domain';
 
 export interface DebateRow { id: string; format_id: string; debate_date: string | null; motion: string | null; slide: string | null; language: string | null; video_url: string | null }
 export interface FormatRow { id: string; code: string; name: string }
@@ -22,7 +22,7 @@ export interface SupabaseRows {
 
 export interface LibraryData { debates: Debate[]; speakers: Speaker[]; participations: Participation[]; adjudications: Adjudication[] }
 const BENCHES: Bench[] = ['AG', 'AO', 'BG', 'BO'];
-const POSITIONS: Position[] = ['PM', 'VPM', 'LO', 'VLO', 'MG', 'GW', 'MO', 'OW'];
+const POSITIONS: Position[] = ['PM', 'VPM', 'LO', 'VLO', 'MG', 'GW', 'MO', 'OW', 'AFF1', 'AFF2', 'AFF3', 'OPP1', 'OPP2', 'OPP3'];
 const ADJUDICATION_ROLES: AdjudicationRole[] = ['CHAIR', 'PANEL', 'TRAINEE'];
 
 export function languageFromDatabase(value: string | null): Language | null {
@@ -61,10 +61,15 @@ export function mapSupabaseRows(rows: SupabaseRows): LibraryData {
   });
 
   const placementsByDebate = new Map<string, Map<number, Bench | null>>();
+  const outcomesByDebate = new Map<string, DebateOutcome[]>();
   rows.outcomes.forEach((outcome) => {
+    const side = sideById.get(outcome.side_id);
+    if (!side) return;
+    const recorded = outcomesByDebate.get(outcome.debate_id) ?? [];
+    recorded.push({ sideCode: side.code, sideName: side.name, placement: outcome.placement });
+    outcomesByDebate.set(outcome.debate_id, recorded);
     if (outcome.placement === null || outcome.placement < 1 || outcome.placement > 4) return;
-    const sideCode = sideById.get(outcome.side_id)?.code;
-    const bench = sideCode && BENCHES.includes(sideCode as Bench) ? sideCode as Bench : null;
+    const bench = BENCHES.includes(side.code as Bench) ? side.code as Bench : null;
     const placements = placementsByDebate.get(outcome.debate_id) ?? new Map<number, Bench | null>();
     placements.set(outcome.placement, bench);
     placementsByDebate.set(outcome.debate_id, placements);
@@ -75,6 +80,9 @@ export function mapSupabaseRows(rows: SupabaseRows): LibraryData {
     debate_id: row.debate_id,
     speaker_id: row.person_id,
     position: positionFromCode(positionById.get(row.position_id)?.code),
+    positionName: positionById.get(row.position_id)?.name ?? null,
+    sideCode: (() => { const position = positionById.get(row.position_id); return position?.side_id ? sideById.get(position.side_id)?.code ?? null : null; })(),
+    sideName: (() => { const position = positionById.get(row.position_id); return position?.side_id ? sideById.get(position.side_id)?.name ?? null : null; })(),
     speaker_points: row.speaker_points,
   }));
   const participationsByDebate = new Map<string, Participation[]>();
@@ -87,13 +95,24 @@ export function mapSupabaseRows(rows: SupabaseRows): LibraryData {
   const debates: Debate[] = rows.debates.map((row) => {
     const placement = placementsByDebate.get(row.id);
     const videoUrl = row.video_url?.trim() || null;
+    const format = formatById.get(row.format_id);
+    const teams: DebateTeam[] = rows.sides.filter((side) => side.format_id === row.format_id).map((side) => ({
+      code: side.code,
+      name: side.name,
+      positions: rows.positions.filter((position) => position.format_id === row.format_id && position.side_id === side.id)
+        .map((position) => ({ code: position.code, name: position.name }))
+        .sort((a, b) => a.code.localeCompare(b.code)),
+    }));
     return {
       id: row.id,
       date: row.debate_date,
       motion: row.motion,
       slide: row.slide,
       language: languageFromDatabase(row.language),
-      format: formatById.get(row.format_id)?.name ?? null,
+      format: format?.name ?? null,
+      formatCode: format?.code ?? null,
+      teams,
+      outcomes: outcomesByDebate.get(row.id) ?? [],
       first: placement?.get(1) ?? null,
       second: placement?.get(2) ?? null,
       third: placement?.get(3) ?? null,

@@ -2,17 +2,20 @@ import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { POSITIONS } from '../types/domain';
 import { useLibraryData } from '../lib/useLibraryData';
-import { sortDebatesByDate } from '../lib/debates';
+import { sortDebatesByDate, youtubeVideos } from '../lib/debates';
 import { isMockDataSource } from '../services/debateRepository';
 import { DebateRow } from '../features/debates/DebateRow';
 
-const FILTER_LABELS: Record<string, string> = { q: 'Search', language: 'Language', winner: 'Winning bench', position: 'Position', speaker: 'Speaker', from: 'From', to: 'To', video: 'Video' };
+const FILTER_LABELS: Record<string, string> = { q: 'Search', language: 'Language', winner: 'Winning team / bench', position: 'Position', speaker: 'Speaker', from: 'From', to: 'To', video: 'Video' };
 
 export default function Explore() {
   const { debates, speakers, loading, error } = useLibraryData();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const video = params.get('video') ?? 'with';
+  const winningSides = [...new Set(debates.flatMap((debate) => debate.formatCode === 'WSDC'
+    ? debate.outcomes.filter((outcome) => outcome.placement === 1).map((outcome) => outcome.sideCode)
+    : debate.first ? [debate.first] : []))].sort();
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     value ? next.set(key, value) : next.delete(key);
@@ -32,10 +35,13 @@ export default function Explore() {
     const matchesSearch = !normalizedQuery || (debate.motion ?? '').toLocaleLowerCase().includes(normalizedQuery) || debate.participants.some((participation) => speakerNames.get(participation.speaker_id)?.includes(normalizedQuery));
     const matchesSpeaker = !params.get('speaker') || debate.participants.some((participation) => participation.speaker_id === params.get('speaker'));
     const matchesPosition = !params.get('position') || debate.participants.some((participation) => participation.position === params.get('position'));
-    const matchesVideo = video === 'all' || (video === 'with' ? debate.video === true : debate.video === false);
+    const hasValidVideo = youtubeVideos(debate.video_url).length > 0;
+    const matchesVideo = video === 'all' || (video === 'with' ? hasValidVideo : !hasValidVideo);
     return matchesSearch && matchesSpeaker && matchesPosition && matchesVideo
       && (!params.get('language') || debate.language === params.get('language'))
-      && (!params.get('winner') || debate.first === params.get('winner'))
+      && (!params.get('winner') || (debate.formatCode === 'WSDC'
+        ? debate.outcomes.some((outcome) => outcome.placement === 1 && outcome.sideCode === params.get('winner'))
+        : debate.first === params.get('winner')))
       && (!params.get('from') || (debate.date !== null && debate.date >= params.get('from')!))
       && (!params.get('to') || (debate.date !== null && debate.date <= params.get('to')!));
   }), [debates, speakers, query, params, video]);
@@ -53,7 +59,7 @@ export default function Explore() {
       <div className="filters">
         <div className="field wide"><label htmlFor="query">Search motion or speaker</label><input id="query" value={query} onChange={(event) => updateParam('q', event.target.value)} placeholder="Try a motion, a name, a phrase…"/></div>
         <div className="field"><label htmlFor="language">Language</label><select id="language" value={params.get('language') ?? ''} onChange={(event) => updateParam('language', event.target.value)}><option value="">Any language</option><option>English</option><option>Spanish</option></select></div>
-        <div className="field"><label htmlFor="winner">Winning bench</label><select id="winner" value={params.get('winner') ?? ''} onChange={(event) => updateParam('winner', event.target.value)}><option value="">Any / unknown</option>{['AG', 'AO', 'BG', 'BO'].map((value) => <option key={value}>{value}</option>)}</select></div>
+        <div className="field"><label htmlFor="winner">Winning team / bench</label><select id="winner" value={params.get('winner') ?? ''} onChange={(event) => updateParam('winner', event.target.value)}><option value="">Any / unknown</option>{winningSides.map((value) => <option key={value}>{value}</option>)}</select></div>
         <div className="field"><label htmlFor="position">Speaker position</label><select id="position" value={params.get('position') ?? ''} onChange={(event) => updateParam('position', event.target.value)}><option value="">Any position</option>{POSITIONS.map((position) => <option key={position}>{position}</option>)}</select></div>
         <div className="field"><label htmlFor="speaker">Speaker</label><select id="speaker" value={params.get('speaker') ?? ''} onChange={(event) => updateParam('speaker', event.target.value)}><option value="">Any speaker</option>{speakers.slice().sort((a, b) => (a.canonical_name ?? '').localeCompare(b.canonical_name ?? '')).map((speaker) => <option key={speaker.id} value={speaker.id}>{speaker.canonical_name ?? 'Name not recorded'}</option>)}</select></div>
         <div className="field"><label htmlFor="video">Video</label><select id="video" value={video} onChange={(event) => updateParam('video', event.target.value)}><option value="with">With video</option><option value="all">All debates</option><option value="without">Without video</option></select></div>

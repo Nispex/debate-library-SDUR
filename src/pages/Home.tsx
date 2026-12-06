@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Bench } from '../types/domain';
 import { useLibraryData } from '../lib/useLibraryData';
 import { sortDebatesByDate } from '../lib/debates';
 import { isMockDataSource } from '../services/debateRepository';
@@ -21,13 +20,16 @@ export default function Home() {
   };
   const distinctSpeakers = speakers.length;
   const videos = debates.filter((debate) => debate.video).length;
+  const winningSides = [...new Set(debates.flatMap((debate) => debate.formatCode === 'WSDC'
+    ? debate.outcomes.filter((outcome) => outcome.placement === 1).map((outcome) => outcome.sideCode)
+    : debate.first ? [debate.first] : []))].sort();
   const recentlyAdded = sortDebatesByDate(debates).slice(0, 4);
 
   return <div className="wrap">
     <section className="hero">
       <div><div className="eyebrow">The record of the room</div><h1>Every argument<br/>has a second life.</h1>
         <div className="searchbox" role="search"><input aria-label="Search motions or people" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && submitSearch()} placeholder="Search motions, people, or a phrase…"/><button className="btn" onClick={submitSearch}>Search library →</button></div>
-        <div className="quickfilters"><button onClick={() => setLanguage(language === 'English' ? '' : 'English')} className={`chip ${language === 'English' ? 'selected' : ''}`} aria-pressed={language === 'English'}>English</button><button onClick={() => setLanguage(language === 'Spanish' ? '' : 'Spanish')} className={`chip ${language === 'Spanish' ? 'selected' : ''}`} aria-pressed={language === 'Spanish'}>Spanish</button><span className="quick-label">Winning bench</span>{(['AG', 'AO', 'BG', 'BO'] as Bench[]).map((value) => <button key={value} onClick={() => setBench(bench === value ? '' : value)} className={`chip ${bench === value ? 'selected' : ''}`} aria-pressed={bench === value}>{value}</button>)}</div>
+        <div className="quickfilters"><button onClick={() => setLanguage(language === 'English' ? '' : 'English')} className={`chip ${language === 'English' ? 'selected' : ''}`} aria-pressed={language === 'English'}>English</button><button onClick={() => setLanguage(language === 'Spanish' ? '' : 'Spanish')} className={`chip ${language === 'Spanish' ? 'selected' : ''}`} aria-pressed={language === 'Spanish'}>Spanish</button><span className="quick-label">Winning team / bench</span>{winningSides.map((value) => <button key={value} onClick={() => setBench(bench === value ? '' : value)} className={`chip ${bench === value ? 'selected' : ''}`} aria-pressed={bench === value}>{value}</button>)}</div>
       </div>
       <aside className="hero-aside"><p>A searchable archive of competitive debate. Follow ideas across rooms, revisit a winning case, and see who made the argument.</p><Link className="text-link" to="/explore">Enter the library ↗</Link></aside>
     </section>

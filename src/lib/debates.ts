@@ -66,6 +66,15 @@ export function youtubeEmbed(url: string | null): string | undefined {
   }
 }
 
+/** Split the legacy semicolon encoding, keeping only independently embeddable YouTube URLs. */
+export function youtubeVideos(value: string | null): Array<{ url: string; embedUrl: string }> {
+  if (!value) return [];
+  return value.split(';').map((part) => part.trim()).filter(Boolean).flatMap((url) => {
+    const embedUrl = youtubeEmbed(url);
+    return embedUrl ? [{ url, embedUrl }] : [];
+  });
+}
+
 export function flagEmoji(countryCode: string): string {
   if (!/^[a-z]{2}$/i.test(countryCode)) return '';
   return [...countryCode.toUpperCase()].map((letter) => String.fromCodePoint(letter.charCodeAt(0) + 127397)).join('');
